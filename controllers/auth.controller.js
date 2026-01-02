@@ -1,7 +1,8 @@
 const User = require("../models/User");
 const generateToken = require("../config/jwt");
 
-const registerUser = async (req, res) => {
+// REGISTER
+const registerUser = async (req, res, next) => {
     try {
         const { name, email, password } = req.body;
 
@@ -23,12 +24,12 @@ const registerUser = async (req, res) => {
             token: generateToken(user._id),
         });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        next(error); // 🔥 THIS FIXES `next is not a function`
     }
 };
 
-
-const loginUser = async (req, res) => {
+// LOGIN
+const loginUser = async (req, res, next) => {
     try {
         const { email, password } = req.body;
 
@@ -44,7 +45,7 @@ const loginUser = async (req, res) => {
             token: generateToken(user._id),
         });
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        next(error);
     }
 };
 
