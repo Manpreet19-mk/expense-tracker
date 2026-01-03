@@ -4,6 +4,7 @@ const router = express.Router();
 const {
     createTransaction,
     getTransactions,
+    deleteTransaction,
 } = require("../controllers/transaction.controller");
 
 const { protect } = require("../middleware/auth.middleware");
@@ -13,5 +14,6 @@ router.post("/", protect, createTransaction);
 
 // Get all transactions for logged-in user
 router.get("/", protect, getTransactions);
+router.delete("/:id", protect, deleteTransaction);
 
 module.exports = router;
