@@ -77,23 +77,107 @@ const deleteTransaction = async (req, res) => {
 };
 
 const updateTransaction = async (req, res) => {
-    const transaction = await Transaction.findById(req.params.id);
+    try {
+        const transaction = await Transaction.findOne({
+            _id: req.params.id,
+            user: req.user._id,
+        });
 
-    if (!transaction) {
-        return res.status(404).json({ message: "Transaction not found" });
+        if (!transaction) {
+            return res.status(404).json({ message: "Transaction not found" });
+        }
+
+        transaction.title = req.body.title || transaction.title;
+        transaction.amount = req.body.amount || transaction.amount;
+        transaction.type = req.body.type || transaction.type;
+        transaction.category = req.body.category || transaction.category;
+        transaction.date = req.body.date || transaction.date;
+
+        const updated = await transaction.save();
+        res.json(updated);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
+};
 
-    if (transaction.user.toString() !== req.user._id.toString()) {
-        return res.status(401).json({ message: "Not authorized" });
+// @desc    Get dashboard analytics
+// @route   GET /api/transactions/analytics
+// @access  Private
+const getAnalytics = async (req, res) => {
+    try {
+        const transactions = await Transaction.find({ user: req.user._id });
+
+        let totalIncome = 0;
+        let totalExpense = 0;
+
+        const categoryMap = {};
+
+        transactions.forEach((t) => {
+            if (t.type === "income") {
+                totalIncome += t.amount;
+            } else {
+                totalExpense += t.amount;
+
+                categoryMap[t.category] =
+                    (categoryMap[t.category] || 0) + t.amount;
+            }
+        });
+
+        res.json({
+            totalIncome,
+            totalExpense,
+            balance: totalIncome - totalExpense,
+            transactionCount: transactions.length,
+            categoryBreakdown: categoryMap,
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
+};
 
-    const updatedTransaction = await Transaction.findByIdAndUpdate(
-        req.params.id,
-        req.body,
-        { new: true }
-    );
+// CATEGORY-WISE EXPENSE (Pie Chart)
+const getCategoryAnalytics = async (req, res) => {
+    try {
+        const data = await Transaction.aggregate([
+            {
+                $match: {
+                    user: req.user._id,
+                    type: "expense",
+                },
+            },
+            {
+                $group: {
+                    _id: "$category",
+                    total: { $sum: "$amount" },
+                },
+            },
+        ]);
 
-    res.json(updatedTransaction);
+        res.json(data);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// INCOME VS EXPENSE (Pie Chart)
+const getSummaryAnalytics = async (req, res) => {
+    try {
+        const data = await Transaction.aggregate([
+            {
+                $match: { user: req.user._id },
+            },
+            {
+                $group: {
+                    _id: "$type",
+                    total: { $sum: "$amount" },
+                },
+            },
+        ]);
+
+        res.json(data);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
 };
 
 
@@ -102,4 +186,8 @@ module.exports = {
     getTransactions,
     deleteTransaction,
     updateTransaction,
+    getAnalytics,
+    getCategoryAnalytics,
+    getSummaryAnalytics,
+
 };
