@@ -60,9 +60,30 @@ const deleteTransaction = async (req, res) => {
     }
 };
 
+const updateTransaction = async (req, res) => {
+    const transaction = await Transaction.findById(req.params.id);
+
+    if (!transaction) {
+        return res.status(404).json({ message: "Transaction not found" });
+    }
+
+    if (transaction.user.toString() !== req.user._id.toString()) {
+        return res.status(401).json({ message: "Not authorized" });
+    }
+
+    const updatedTransaction = await Transaction.findByIdAndUpdate(
+        req.params.id,
+        req.body,
+        { new: true }
+    );
+
+    res.json(updatedTransaction);
+};
+
 
 module.exports = {
     createTransaction,
     getTransactions,
     deleteTransaction,
+    updateTransaction,
 };
