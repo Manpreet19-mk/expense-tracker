@@ -13,16 +13,15 @@ const {
 
 const { protect } = require("../middleware/auth.middleware");
 
-// Create transaction
-router.post("/", protect, createTransaction);
-
-// Get all transactions for logged-in user
-router.get("/", protect, getTransactions);
+// Create transactio
 
 router.get("/analytics", protect, getAnalytics);
-router.get("/analytics/category", protect, getCategoryAnalytics);
-router.get("/analytics/summary", protect, getSummaryAnalytics);
-router.delete("/:id", protect, deleteTransaction);
+router.get("/summary", protect, getSummaryAnalytics);
+router.get("/category", protect, getCategoryAnalytics);
+
+router.get("/", protect, getTransactions);
+router.post("/", protect, createTransaction);
 router.put("/:id", protect, updateTransaction);
+router.delete("/:id", protect, deleteTransaction);
 
 module.exports = router;

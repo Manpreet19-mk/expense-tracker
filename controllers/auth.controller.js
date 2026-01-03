@@ -18,6 +18,7 @@ const registerUser = async (req, res, next) => {
         const user = await User.create({ name, email, password });
 
         res.status(201).json({
+            success: true,
             _id: user._id,
             name: user.name,
             email: user.email,
@@ -39,6 +40,7 @@ const loginUser = async (req, res, next) => {
         }
 
         res.json({
+            success: true,
             _id: user._id,
             name: user.name,
             email: user.email,
