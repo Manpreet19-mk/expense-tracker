@@ -31,14 +31,30 @@ const createTransaction = async (req, res) => {
 // @access  Private
 const getTransactions = async (req, res) => {
     try {
-        const transactions = await Transaction.find({ user: req.user._id })
-            .sort({ date: -1 });
+        const { type, category, startDate, endDate, page = 1, limit = 10 } = req.query;
+
+        const query = { user: req.user._id };
+
+        if (type) query.type = type;
+        if (category) query.category = category;
+
+        if (startDate || endDate) {
+            query.date = {};
+            if (startDate) query.date.$gte = new Date(startDate);
+            if (endDate) query.date.$lte = new Date(endDate);
+        }
+
+        const transactions = await Transaction.find(query)
+            .sort({ date: -1 })
+            .limit(Number(limit))
+            .skip((Number(page) - 1) * Number(limit));
 
         res.json(transactions);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
+
 const deleteTransaction = async (req, res) => {
     try {
         const transaction = await Transaction.findById(req.params.id);
